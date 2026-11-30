@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Apiwtoto3012</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-container">
+    <!-- Header & Info Game -->
+    <header class="game-header">
+      <div class="title-row">
+        <h1>🍒 Apiw Toto</h1>
+        <div class="header-actions">
+          <div class="wallet-pill" title="Saldo Simulasi">
+            <span>💰</span>
+            <span id="balance-display">Rp 0</span>
+          </div>
+          <button id="sound-btn" class="icon-btn" title="Suara">🔊</button>
+        </div>
+      </div>
+
+      <div class="wallet-bar">
+        <button id="topup-btn" class="wallet-btn topup">+ Isi Saldo</button>
+        <button id="withdraw-btn" class="wallet-btn withdraw">💸 Tarik</button>
+      </div>
+
+      <div class="bet-label">Pilih taruhan per putaran:</div>
+      <div id="bet-amounts" class="candy-rates" aria-label="Pilih nominal taruhan per putaran">
+        <button type="button" class="rate-chip selected" data-bet="100" aria-pressed="true"><span>🍒</span><span>Rp100</span></button>
+        <button type="button" class="rate-chip" data-bet="250" aria-pressed="false"><span>🍋</span><span>Rp250</span></button>
+        <button type="button" class="rate-chip" data-bet="500" aria-pressed="false"><span>🍇</span><span>Rp500</span></button>
+        <button type="button" class="rate-chip" data-bet="1000" aria-pressed="false"><span>🍓</span><span>Rp1rb</span></button>
+        <button type="button" class="rate-chip" data-bet="2500" aria-pressed="false"><span>🍉</span><span>Rp2,5rb</span></button>
+        <button type="button" class="rate-chip" data-bet="5000" aria-pressed="false"><span>🍑</span><span>Rp5rb</span></button>
+      </div>
+      
+      <div class="stats-bar">
+        <div class="stat-box">
+          <span class="stat-label">Sisa putaran</span>
+          <span id="spins-left-display" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Hadiah terakhir</span>
+          <span id="reward-display" class="stat-value">Rp 0</span>
+        </div>
+      </div>
+
+      <section class="spin-package" aria-labelledby="spin-package-title">
+        <div>
+          <span id="spin-package-title" class="spin-package-title">Tambah putaran</span>
+          <span id="spin-package-summary" class="spin-package-summary">100 putaran • Rp 1.000</span>
+        </div>
+        <div class="spin-package-controls">
+          <label class="sr-only" for="spin-package-count">Jumlah paket 100 putaran</label>
+          <input id="spin-package-count" type="number" min="1" step="1" value="1" inputmode="numeric" />
+          <button id="buy-spins-btn" type="button" class="action-btn secondary">Beli Putaran</button>
+        </div>
+      </section>
+    </header>
+
+    <!-- Area Papan Permainan -->
+    <main class="board-wrapper">
+      <div id="combo-toast" class="combo-toast">KOMBO!</div>
+      <div id="float-layer" class="float-layer"></div>
+      <div id="board" class="board slot-board"></div>
+      <canvas id="particle-canvas"></canvas>
+    </main>
+
+    <!-- Kontrol Bawah -->
+    <footer class="game-footer">
+      <button id="start-game-btn" class="action-btn primary">▶️ Putar Sekali</button>
+      <button id="auto-spin-btn" class="action-btn secondary">🪙 Beli Auto Spin</button>
+    </footer>
+    <p class="auto-spin-note">Rp1.000 = 100 putaran. Setiap putaran tetap memotong taruhan yang dipilih.</p>
+  </div>
+
+  <!-- Modal Hasil Permainan -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div id="modal-icon" class="modal-icon">🍒</div>
+      <h2 id="modal-title">Permainan Berakhir</h2>
+      <p id="modal-message">Saldo habis. Isi saldo untuk bermain lagi.</p>
+      <button id="modal-action-btn" class="action-btn primary large">Main Lagi</button>
+    </div>
+  </div>
+
+  <!-- Modal Dompet (Isi Saldo & Tarik Simulasi) -->
+  <div id="wallet-modal-overlay" class="modal-overlay hidden">
+    <div class="modal-card wallet-card">
+      <div class="wallet-modal-header">
+        <h2 id="wallet-modal-title">Isi Saldo Simulasi</h2>
+        <button id="close-wallet-btn" class="close-btn" aria-label="Tutup">✕</button>
+      </div>
+      <p class="wallet-note">Mode simulasi lokal (bukan uang asli). Saldo disimpan di browser Anda.</p>
+      <p id="wallet-current-balance" class="wallet-sub-balance">Saldo saat ini: Rp 0</p>
+
+      <div id="quick-amounts" class="quick-amounts">
+        <button type="button" class="chip-btn" data-amount="10000">Rp 10.000</button>
+        <button type="button" class="chip-btn" data-amount="25000">Rp 25.000</button>
+        <button type="button" class="chip-btn" data-amount="50000">Rp 50.000</button>
+      </div>
+
+      <div class="form-group">
+        <label for="wallet-amount-input">Nominal (Rp)</label>
+        <input id="wallet-amount-input" type="number" min="1000" step="1000" placeholder="Contoh: 20000" />
+      </div>
+
+      <div id="withdraw-dest-group" class="form-group hidden">
+        <label for="withdraw-dest-input">Tujuan Penarikan (E-Wallet / No. Rekening)</label>
+        <input id="withdraw-dest-input" type="text" placeholder="Contoh: DANA 0812xxxx / BCA 123456" />
+      </div>
+
+      <p id="wallet-feedback" class="wallet-feedback" role="status"></p>
+
+      <button id="wallet-submit-btn" type="button" class="action-btn primary large">Konfirmasi</button>
+
+      <div class="tx-section">
+        <h3>Riwayat Simulasi</h3>
+        <ul id="tx-history-list" class="tx-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- KONFIGURASI SLOT ---
+    const GRID_SIZE = 3;
+    const TILE_TYPES = [
+      { id: 0, emoji: '🍒', color: '#ff4d6d', value: 100, shortLabel: '100' },
+      { id: 1, emoji: '🍋', color: '#ff9f1c', value: 250, shortLabel: '250' },
+      { id: 2, emoji: '🍇', color: '#ffbe0b', value: 500, shortLabel: '500' },
+      { id: 3, emoji: '🍓', color: '#2ec4b6', value: 1000, shortLabel: '1rb' },
+      { id: 4, emoji: '🍉', color: '#3a86ff', value: 2500, shortLabel: '2,5rb' },
+      { id: 5, emoji: '🍑', color: '#8338ec', value: 5000, shortLabel: '5rb' }
+    ];
+    const TOTAL_TILE_COUNT = GRID_SIZE * GRID_SIZE;
+    const STORAGE_KEY = 'sweet_crush_sim_wallet_v2';
+    const DEFAULT_BET_IDR = 100;
+    const SPINS_PER_PACKAGE = 100;
+    const PACKAGE_PRICE_IDR = 1000;
+
+    // --- STATE GAME & DOMPET SIMULASI ---
+    let board = [];
+    let roundReward = 0;
+    let remainingTileCount = TOTAL_TILE_COUNT;
+    let spinsRemaining = 0;
+    let betAmount = DEFAULT_BET_IDR;
+    let selectedTile = null;
+    let isProcessing = false;
+    let gameOver = false;
+    let isRoundActive = false;
+    let isAutoSpinning = false;
+    let spinTimer = null;
+    let autoNextTimer = null;
+    let rollInterval = null;
+    let winningPositions = [];
+    let isMuted = false;
+    let walletMode = 'topup';
+
+    let walletState = loadWalletState();
+    spinsRemaining = walletState.spins;
+
+    function loadWalletState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            balance: Number(parsed.balance) || 0,
+            spins: Number.isSafeInteger(parsed.spins) && parsed.spins > 0 ? parsed.spins : 0,
+            history: Array.isArray(parsed.history) ? parsed.history : []
+          };
+        }
+      } catch (_) {
+        // Abaikan error akses storage
+      }
+      return { balance: 10000, spins: 0, history: [] };
+    }
+
+    function saveWalletState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(walletState));
+      } catch (_) {
+        // Abaikan error akses storage
+      }
+    }
+
+    function formatRupiah(amount) {
+      return `Rp ${Math.max(0, Math.floor(amount)).toLocaleString('id-ID')}`;
+    }
+
+    function recordTransaction(type, amount, note) {
+      const entry = {
+        id: Date.now() + Math.random(),
+        type,
+        amount,
+        note,
+        time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+      };
+      walletState.history.unshift(entry);
+      walletState.history = walletState.history.slice(0, 10);
+      saveWalletState();
+      renderTxHistory();
+    }
+
+    // --- ELEMEN DOM ---
+    const boardEl = document.getElementById('board');
+    const floatLayerEl = document.getElementById('float-layer');
+    const spinsLeftEl = document.getElementById('spins-left-display');
+    const rewardEl = document.getElementById('reward-display');
+    const comboToastEl = document.getElementById('combo-toast');
+    const soundBtn = document.getElementById('sound-btn');
+    const startGameBtn = document.getElementById('start-game-btn');
+    const betAmountsEl = document.getElementById('bet-amounts');
+    const autoSpinBtn = document.getElementById('auto-spin-btn');
+    const spinPackageCountEl = document.getElementById('spin-package-count');
+    const spinPackageSummaryEl = document.getElementById('spin-package-summary');
+    const buySpinsBtn = document.getElementById('buy-spins-btn');
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalIcon = document.getElementById('modal-icon');
+    const modalTitle = document.getElementById('modal-title');
+    const modalMessage = document.getElementById('modal-message');
+    const modalActionBtn = document.getElementById('modal-action-btn');
+
+    const balanceDisplayEl = document.getElementById('balance-display');
+    const topupBtn = document.getElementById('topup-btn');
+    const withdrawBtn = document.getElementById('withdraw-btn');
+    const walletModalOverlay = document.getElementById('wallet-modal-overlay');
+    const walletModalTitle = document.getElementById('wallet-modal-title');
+    const closeWalletBtn = document.getElementById('close-wallet-btn');
+    const walletCurrentBalanceEl = document.getElementById('wallet-current-balance');
+    const quickAmountsEl = document.getElementById('quick-amounts');
+    const walletAmountInput = document.getElementById('wallet-amount-input');
+    const withdrawDestGroup = document.getElementById('withdraw-dest-group');
+    const withdrawDestInput = document.getElementById('withdraw-dest-input');
+    const walletFeedbackEl = document.getElementById('wallet-feedback');
+    const walletSubmitBtn = document.getElementById('wallet-submit-btn');
+    const txHistoryListEl = document.getElementById('tx-history-list');
+
+    // --- SISTEM AUDIO (WEB AUDIO API) ---
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playSound(type, pitchMultiplier = 1) {
+      if (isMuted) return;
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'swap') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(480, now + 0.12);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'invalid') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.linearRampToValueAtTime(115, now + 0.22);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      } else if (type === 'match') {
+        osc.type = 'triangle';
+        const baseFreq = 440 * Math.pow(1.12, Math.min(pitchMultiplier, 8));
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, now + 0.18);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } else if (type === 'special') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.08);
+        osc.frequency.setValueAtTime(783.99, now + 0.16);
+        osc.frequency.setValueAtTime(1046.5, now + 0.24);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      } else if (type === 'win') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.frequency.setValueAtTime(freq, now + i * 0.12);
+          g.gain.setValueAtTime(0.2, now + i * 0.12);
+          g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.12 + 0.3);
+          o.start(now + i * 0.12);
+          o.stop(now + i * 0.12 + 0.3);
+        });
+      }
+    }
+
+    // --- SISTEM PARTIKEL & TEKS NOMINAL MELAYANG ---
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      const rect = boardEl.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function spawnParticles(row, col, color) {
+      const cellW = canvas.width / GRID_SIZE;
+      const cellH = canvas.height / GRID_SIZE;
+      const x = (col + 0.5) * cellW;
+      const y = (row + 0.5) * cellH;
+
+      for (let i = 0; i < 12; i++) {
+        const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+        const speed = 2 + Math.random() * 4;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: 3 + Math.random() * 4,
+          color,
+          alpha: 1
+        });
+      }
+    }
+
+    function spawnFloatingAmount(row, col, text, isNegative = false) {
+      const el = document.createElement('div');
+      el.className = `float-amount ${isNegative ? 'negative' : 'positive'}`;
+      el.textContent = text;
+      el.style.left = `${((col + 0.5) / GRID_SIZE) * 100}%`;
+      el.style.top = `${((row + 0.5) / GRID_SIZE) * 100}%`;
+      floatLayerEl.appendChild(el);
+      setTimeout(() => el.remove(), 950);
+    }
+
+    function updateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.15;
+        p.alpha -= 0.03;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      requestAnimationFrame(updateParticles);
+    }
+    requestAnimationFrame(updateParticles);
+
+    // --- LOGIKA UTAMA GAME ---
+    function initGame() {
+      clearTimeout(spinTimer);
+      clearTimeout(autoNextTimer);
+      clearInterval(rollInterval);
+      boardEl.classList.remove('spinning');
+      gameOver = false;
+      isRoundActive = false;
+      isAutoSpinning = false;
+      roundReward = 0;
+      remainingTileCount = 0;
+      selectedTile = null;
+      isProcessing = false;
+      modalOverlay.classList.add('hidden');
+
+      board = createSlotBoard();
+      renderBoard();
+      updateUI();
+      resizeCanvas();
+      updateGameControls();
+      if (walletState.balance <= 0) endGame();
+    }
+
+    function createSlotBoard() {
+      return Array.from({ length: GRID_SIZE }, () =>
+        Array.from({ length: GRID_SIZE }, () => Math.floor(Math.random() * TILE_TYPES.length))
+      );
+    }
+
+    function createMahjongBoard() {
+      board = Array.from({ length: GRID_SIZE }, () =>
+        Array.from({ length: GRID_SIZE }, () => [])
+      );
+
+      const pairTypes = [];
+      TILE_TYPES.forEach((type, index) => {
+        const pairCount = index < 4 ? 7 : 6;
+        for (let i = 0; i < pairCount; i++) pairTypes.push(type.id);
+      });
+
+      for (let i = pairTypes.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pairTypes[i], pairTypes[j]] = [pairTypes[j], pairTypes[i]];
+      }
+
+      let pairIndex = 0;
+      let tileId = 0;
+      const addPair = (type, first, second, layer) => {
+        [first, second].forEach(({ r, c }) => {
+          board[r][c].push({ id: tileId++, type, layer });
+        });
+      };
+
+      for (let r = 2; r <= 5; r++) {
+        addPair(pairTypes[pairIndex++], { r, c: 2 }, { r, c: 5 }, 1);
+        addPair(pairTypes[pairIndex++], { r, c: 3 }, { r, c: 4 }, 1);
+      }
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE / 2; c++) {
+          addPair(pairTypes[pairIndex++], { r, c }, { r, c: GRID_SIZE - 1 - c }, 0);
+        }
+      }
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = '';
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const type = TILE_TYPES[board[r][c]];
+          const symbol = document.createElement('div');
+          symbol.className = 'slot-symbol';
+          if (isProcessing && boardEl.classList.contains('spinning')) symbol.classList.add('rolling');
+          symbol.style.setProperty('--symbol-color', type.color);
+          symbol.setAttribute('aria-label', `${type.emoji}, nilai ${formatRupiah(type.value)}`);
+          symbol.innerHTML = `<span class="slot-icon">${type.emoji}</span><span class="slot-value">${type.shortLabel}</span>`;
+          boardEl.appendChild(symbol);
+        }
+      }
+    }
+
+    function isTileFree(r, c) {
+      const stack = board[r][c];
+      if (!stack.length) return false;
+      const tile = stack[stack.length - 1];
+      const left = c > 0 ? board[r][c - 1] : [];
+      const right = c < GRID_SIZE - 1 ? board[r][c + 1] : [];
+      const leftBlocked = left.length && left[left.length - 1].layer === tile.layer;
+      const rightBlocked = right.length && right[right.length - 1].layer === tile.layer;
+      return !leftBlocked || !rightBlocked;
+    }
+
+    function findAvailablePair() {
+      const available = [];
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (!isTileFree(r, c)) continue;
+          const tile = board[r][c][board[r][c].length - 1];
+          available.push({ r, c, type: tile.type });
+        }
+      }
+
+      for (let i = 0; i < available.length; i++) {
+        for (let j = i + 1; j < available.length; j++) {
+          if (available[i].type === available[j].type) {
+            return [
+              { r: available[i].r, c: available[i].c },
+              { r: available[j].r, c: available[j].c }
+            ];
+          }
+        }
+      }
+      return null;
+    }
+
+    function handleTileClick(r, c) {
+      if (!isRoundActive || isProcessing || gameOver || !isTileFree(r, c)) return;
+      clearHints();
+      const current = board[r][c][board[r][c].length - 1];
+
+      if (!selectedTile) {
+        selectedTile = { r, c };
+        renderBoard();
+        return;
+      }
+
+      if (selectedTile.r === r && selectedTile.c === c) {
+        selectedTile = null;
+        renderBoard();
+        return;
+      }
+
+      const selected = board[selectedTile.r][selectedTile.c];
+      const previous = selected[selected.length - 1];
+      if (previous.type !== current.type) {
+        selectedTile = { r, c };
+        renderBoard();
+        return;
+      }
+
+      removeTilePair(selectedTile, { r, c });
+    }
+
+    function removeTilePair(first, second) {
+      const firstStack = board[first.r][first.c];
+      const secondStack = board[second.r][second.c];
+      const firstTile = firstStack[firstStack.length - 1];
+      const secondTile = secondStack[secondStack.length - 1];
+      if (!firstTile || !secondTile || firstTile.type !== secondTile.type) return;
+
+      isProcessing = true;
+      selectedTile = null;
+      roundReward += TILE_TYPES[firstTile.type].value + TILE_TYPES[secondTile.type].value;
+      firstStack.pop();
+      secondStack.pop();
+      remainingTileCount -= 2;
+      playSound('match');
+      renderBoard();
+      updateUI();
+      showBannerToast(`Pasangan cocok! Hadiah terkumpul ${formatRupiah(roundReward)}`);
+
+      window.setTimeout(() => {
+        isProcessing = false;
+        if (remainingTileCount === 0) {
+          completeRound();
+        } else if (!findAvailablePair()) {
+          endGame('moves');
+        } else {
+          renderBoard();
+          updateGameControls();
+        }
+      }, 220);
+    }
+
+    function startGame(isAutoStep = false) {
+      if (isRoundActive || isProcessing || (isAutoSpinning && !isAutoStep) || gameOver) return;
+      if (walletState.balance <= 0) {
+        endGame('balance');
+        return;
+      }
+      if (spinsRemaining <= 0) {
+        showBannerToast('Putaran habis. Beli paket putaran untuk bermain lagi.', true);
+        return;
+      }
+      if (walletState.balance < betAmount) {
+        showBannerToast(`Saldo tidak cukup untuk taruhan ${formatRupiah(betAmount)}.`, true);
+        return;
+      }
+
+      spinsRemaining--;
+      walletState.spins = spinsRemaining;
+      walletState.balance -= betAmount;
+      recordTransaction('bet', betAmount, 'Taruhan putaran slot');
+      remainingTileCount++;
+      roundReward = 0;
+      isRoundActive = true;
+      isProcessing = true;
+      boardEl.classList.add('spinning');
+      updateUI();
+      updateGameControls();
+      playSound('swap');
+
+      clearInterval(rollInterval);
+      rollInterval = window.setInterval(() => {
+        board = createSlotBoard();
+        renderBoard();
+      }, 100);
+      clearTimeout(spinTimer);
+      spinTimer = window.setTimeout(() => {
+        clearInterval(rollInterval);
+        rollInterval = null;
+        spinTimer = null;
+        board = createSlotBoard();
+        boardEl.classList.remove('spinning');
+        renderBoard();
+        completeRound(calculateSlotPayout());
+      }, 1100);
+    }
+
+    function calculateSlotPayout() {
+      let payout = 0;
+      winningPositions = [];
+      for (let r = 0; r < GRID_SIZE; r++) {
+        const counts = new Map();
+        board[r].forEach((type) => counts.set(type, (counts.get(type) || 0) + 1));
+        counts.forEach((count, type) => {
+          if (count >= 2) {
+            payout += count * TILE_TYPES[type].value;
+            board[r].forEach((tileType, c) => {
+              if (tileType === type) winningPositions.push({ r, c });
+            });
+          }
+        });
+      }
+      return payout;
+    }
+
+    function playWinBurst() {
+      playSound('win');
+      winningPositions.forEach(({ r, c }) => {
+        const index = r * GRID_SIZE + c;
+        const symbol = boardEl.children[index];
+        if (!symbol) return;
+        symbol.classList.remove('popping');
+        void symbol.offsetWidth;
+        symbol.classList.add('popping');
+        window.setTimeout(() => symbol.classList.remove('popping'), 750);
+        spawnParticles(r, c, TILE_TYPES[board[r][c]].color);
+      });
+    }
+
+    function completeRound(payout) {
+      isRoundActive = false;
+      isProcessing = false;
+      roundReward = payout;
+      if (payout > 0) {
+        walletState.balance += payout;
+        recordTransaction('win', payout, 'Hadiah putaran slot');
+        playWinBurst();
+        showBannerToast(`Menang ${formatRupiah(payout)}!`);
+      } else {
+        saveWalletState();
+        showBannerToast('Belum ada kombinasi yang cocok.');
+      }
+      updateUI();
+      updateGameControls();
+
+      if (walletState.balance <= 0) {
+        endGame('balance');
+      } else if (isAutoSpinning) {
+        if (spinsRemaining <= 0) {
+          stopAutoSpin();
+          showBannerToast('Putaran habis. Beli paket putaran untuk bermain lagi.', true);
+        } else if (walletState.balance < betAmount) {
+          stopAutoSpin();
+          showBannerToast(`Saldo tidak cukup untuk taruhan ${formatRupiah(betAmount)}.`, true);
+        } else {
+          autoNextTimer = window.setTimeout(() => startGame(true), 600);
+        }
+      }
+    }
+
+    function updateGameControls() {
+      startGameBtn.disabled = isProcessing || isAutoSpinning || gameOver || walletState.balance <= 0 || spinsRemaining <= 0;
+      startGameBtn.textContent = isProcessing ? 'Memutar...' : '▶️ Putar Sekali';
+      autoSpinBtn.disabled = gameOver || (!isAutoSpinning && (walletState.balance <= 0 || spinsRemaining <= 0));
+      autoSpinBtn.textContent = isAutoSpinning ? '⏹️ Berhenti Otomatis' : '🪙 Beli Auto Spin';
+      buySpinsBtn.disabled = isProcessing || isAutoSpinning || gameOver;
+      spinPackageCountEl.disabled = isProcessing || isAutoSpinning || gameOver;
+      betAmountsEl.querySelectorAll('.rate-chip').forEach((button) => {
+        button.disabled = isProcessing || isAutoSpinning || gameOver;
+      });
+    }
+
+    function toggleAutoSpin() {
+      if (isAutoSpinning) {
+        stopAutoSpin();
+        return;
+      }
+      if (gameOver || isProcessing) return;
+      if (walletState.balance <= 0) {
+        endGame('balance');
+        return;
+      }
+      if (spinsRemaining <= 0) {
+        showBannerToast('Putaran habis. Beli paket putaran untuk bermain lagi.', true);
+        return;
+      }
+      const requiredBalance = betAmount * 2;
+      if (walletState.balance < requiredBalance) {
+        showBannerToast(
+          `Butuh ${formatRupiah(requiredBalance)} untuk aktivasi Auto Spin dan putaran pertama.`,
+          true
+        );
+        return;
+      }
+
+      walletState.balance -= betAmount;
+      recordTransaction('auto_purchase', betAmount, 'Pembelian Auto Spin');
+      isAutoSpinning = true;
+      updateGameControls();
+      showBannerToast(`Auto Spin dibeli seharga ${formatRupiah(betAmount)}.`);
+      startGame(true);
+    }
+
+    function stopAutoSpin() {
+      clearTimeout(autoNextTimer);
+      autoNextTimer = null;
+      if (isAutoSpinning) {
+        isAutoSpinning = false;
+        updateGameControls();
+      }
+    }
+
+    function handlePointerDown(e, r, c) {
+      if (gameOver || isProcessing || isAutoPlaying) return;
+      clearHints();
+      resetHintTimer();
+
+      dragStart = { x: e.clientX, y: e.clientY, r, c };
+
+      const onPointerMove = (moveEvent) => {
+        if (!dragStart) return;
+        const dx = moveEvent.clientX - dragStart.x;
+        const dy = moveEvent.clientY - dragStart.y;
+        const threshold = 24;
+
+        if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+          let targetR = dragStart.r;
+          let targetC = dragStart.c;
+          if (Math.abs(dx) > Math.abs(dy)) {
+            targetC += dx > 0 ? 1 : -1;
+          } else {
+            targetR += dy > 0 ? 1 : -1;
+          }
+          cleanup();
+          if (isValidCoord(targetR, targetC)) {
+            selectedCell = null;
+            attemptSwap(dragStart.r, dragStart.c, targetR, targetC);
+          }
+        }
+      };
+
+      const onPointerUp = () => {
+        cleanup();
+        handleCellClick(r, c);
+      };
+
+      const cleanup = () => {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+      };
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+    }
+
+    function handleCellClick(r, c) {
+      if (gameOver || isProcessing || isAutoPlaying) return;
+
+      if (!selectedCell) {
+        selectedCell = { r, c };
+        renderBoard();
+        return;
+      }
+
+      if (selectedCell.r === r && selectedCell.c === c) {
+        selectedCell = null;
+        renderBoard();
+        return;
+      }
+
+      const isAdjacent = Math.abs(selectedCell.r - r) + Math.abs(selectedCell.c - c) === 1;
+      if (isAdjacent) {
+        const prev = selectedCell;
+        selectedCell = null;
+        attemptSwap(prev.r, prev.c, r, c);
+      } else {
+        selectedCell = { r, c };
+        renderBoard();
+      }
+    }
+
+    function isValidCoord(r, c) {
+      return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE;
+    }
+
+    async function attemptSwap(r1, c1, r2, c2, wagerPaid = false) {
+      if (gameOver || (walletState.balance <= 0 && !wagerPaid)) {
+        endGame();
+        return;
+      }
+
+      isProcessing = true;
+      playSound('swap');
+
+      swapData(r1, c1, r2, c2);
+      renderBoard();
+      await sleep(220);
+
+      const item1 = board[r1][c1];
+      const item2 = board[r2][c2];
+
+      if (item1?.special === 'bomb' || item2?.special === 'bomb') {
+        comboCount = 1;
+        await triggerColorBomb(r1, c1, r2, c2);
+        await processCascade();
+        finishTurn();
+        return;
+      }
+
+      const matches = findAllMatches();
+      if (matches.length === 0) {
+        // Tidak ada yang pecah: kembalikan posisi & kurangi saldo
+        playSound('invalid');
+        const penalty = Math.min(walletState.balance, MISS_PENALTY_IDR);
+        if (penalty > 0) {
+          walletState.balance -= penalty;
+          recordTransaction('penalty', penalty, 'Gagal pecah (zonk)');
+          updateUI();
+          spawnFloatingAmount(r2, c2, `-${formatRupiah(penalty)}`, true);
+          showBannerToast(`Tidak pecah! Saldo -${formatRupiah(penalty)}`, true);
+        } else {
+          showBannerToast('Tidak pecah!', true);
+        }
+
+        swapData(r1, c1, r2, c2);
+        renderBoard();
+        await sleep(240);
+        isProcessing = false;
+        if (walletState.balance <= 0) {
+          endGame();
+        } else {
+          scheduleNextAutoStep();
+        }
+        return;
+      }
+
+      comboCount = 1;
+      await resolveMatches(matches, { r: r2, c: c2 });
+      await processCascade();
+      finishTurn();
+    }
+
+    function swapData(r1, c1, r2, c2) {
+      const temp = board[r1][c1];
+      board[r1][c1] = board[r2][c2];
+      board[r2][c2] = temp;
+    }
+
+    function findAllMatches() {
+      const matchedGroups = [];
+      const visitedH = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(false));
+      const visitedV = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(false));
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE - 2; c++) {
+          if (visitedH[r][c] || !board[r][c] || board[r][c].special === 'bomb') continue;
+          const type = board[r][c].type;
+          const group = [{ r, c }];
+          let nextC = c + 1;
+          while (nextC < GRID_SIZE && board[r][nextC]?.type === type && board[r][nextC]?.special !== 'bomb') {
+            group.push({ r, c: nextC });
+            nextC++;
+          }
+          if (group.length >= 3) {
+            group.forEach(pos => (visitedH[pos.r][pos.c] = true));
+            matchedGroups.push({ cells: group, orientation: 'H', type });
+          }
+        }
+      }
+
+      for (let c = 0; c < GRID_SIZE; c++) {
+        for (let r = 0; r < GRID_SIZE - 2; r++) {
+          if (visitedV[r][c] || !board[r][c] || board[r][c].special === 'bomb') continue;
+          const type = board[r][c].type;
+          const group = [{ r, c }];
+          let nextR = r + 1;
+          while (nextR < GRID_SIZE && board[nextR][c]?.type === type && board[nextR][c]?.special !== 'bomb') {
+            group.push({ r: nextR, c });
+            nextR++;
+          }
+          if (group.length >= 3) {
+            group.forEach(pos => (visitedV[pos.r][pos.c] = true));
+            matchedGroups.push({ cells: group, orientation: 'V', type });
+          }
+        }
+      }
+
+      return matchedGroups;
+    }
+
+    async function resolveMatches(groups, swapFocus = null) {
+      const toDestroy = new Set();
+      const specialsToSpawn = [];
+
+      groups.forEach(group => {
+        if (group.cells.length >= 4) {
+          const spawnPos = swapFocus && group.cells.some(p => p.r === swapFocus.r && p.c === swapFocus.c)
+            ? swapFocus
+            : group.cells[Math.floor(group.cells.length / 2)];
+
+          if (group.cells.length >= 5) {
+            specialsToSpawn.push({ r: spawnPos.r, c: spawnPos.c, type: group.type, special: 'bomb' });
+          } else {
+            const specialType = group.orientation === 'H' ? 'striped-v' : 'striped-h';
+            specialsToSpawn.push({ r: spawnPos.r, c: spawnPos.c, type: group.type, special: specialType });
+          }
+        }
+
+        group.cells.forEach(({ r, c }) => {
+          addCellWithSpecialTrigger(r, c, toDestroy);
+        });
+      });
+
+      playSound('match', comboCount);
+
+      let pointsEarned = 0;
+      let cashEarned = 0;
+      let centerR = 0;
+      let centerC = 0;
+
+      toDestroy.forEach(key => {
+        const [r, c] = key.split(',').map(Number);
+        centerR += r;
+        centerC += c;
+        const item = board[r][c];
+        if (item) {
+          const isBomb = item.special === 'bomb';
+          const color = isBomb ? '#ffffff' : CANDY_TYPES[item.type].color;
+          const unitCash = isBomb ? BOMB_BONUS_IDR : CANDY_TYPES[item.type].value;
+          spawnParticles(r, c, color);
+          pointsEarned += 30 * comboCount;
+          cashEarned += unitCash;
+
+          const cellEl = boardEl.children[r * GRID_SIZE + c];
+          if (cellEl?.firstChild) cellEl.firstChild.classList.add('pop');
+        }
+      });
+
+      if (toDestroy.size > 0) {
+        centerR /= toDestroy.size;
+        centerC /= toDestroy.size;
+        spawnFloatingAmount(centerR, centerC, `+${formatRupiah(cashEarned)}`, false);
+      }
+
+      score += pointsEarned;
+      walletState.balance += cashEarned;
+      if (cashEarned > 0) {
+        recordTransaction(
+          'match',
+          cashEarned,
+          comboCount > 1 ? `Pecah kombo x${comboCount}` : 'Hadiah pecahan permen'
+        );
+      }
+
+      if (comboCount > 1) {
+        showBannerToast(`KOMBO x${comboCount}! +${formatRupiah(cashEarned)}`, false);
+      } else if (cashEarned > 0) {
+        showBannerToast(`Ikon cocok! +${formatRupiah(cashEarned)}`, false);
+      }
+
+      updateUI();
+      await sleep(240);
+
+      toDestroy.forEach(key => {
+        const [r, c] = key.split(',').map(Number);
+        board[r][c] = null;
+      });
+
+      specialsToSpawn.forEach(sp => {
+        board[sp.r][sp.c] = { type: sp.type, special: sp.special };
+        playSound('special');
+      });
+
+      renderBoard();
+    }
+
+    function addCellWithSpecialTrigger(r, c, set) {
+      const key = `${r},${c}`;
+      if (set.has(key) || !board[r][c]) return;
+      set.add(key);
+
+      const special = board[r][c].special;
+      if (special === 'striped-h') {
+        playSound('special');
+        for (let col = 0; col < GRID_SIZE; col++) {
+          addCellWithSpecialTrigger(r, col, set);
+        }
+      } else if (special === 'striped-v') {
+        playSound('special');
+        for (let row = 0; row < GRID_SIZE; row++) {
+          addCellWithSpecialTrigger(row, c, set);
+        }
+      }
+    }
+
+    async function triggerColorBomb(r1, c1, r2, c2) {
+      playSound('special');
+      const item1 = board[r1][c1];
+      const item2 = board[r2][c2];
+      const toDestroy = new Set([`${r1},${c1}`, `${r2},${c2}`]);
+
+      if (item1?.special === 'bomb' && item2?.special === 'bomb') {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            toDestroy.add(`${r},${c}`);
+          }
+        }
+      } else {
+        const targetType = item1?.special === 'bomb' ? item2.type : item1.type;
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (board[r][c]?.type === targetType) {
+              addCellWithSpecialTrigger(r, c, toDestroy);
+            }
+          }
+        }
+      }
+
+      let cashEarned = 0;
+      toDestroy.forEach(key => {
+        const [r, c] = key.split(',').map(Number);
+        const item = board[r][c];
+        if (item) {
+          const isBomb = item.special === 'bomb';
+          spawnParticles(r, c, isBomb ? '#ffffff' : CANDY_TYPES[item.type].color);
+          score += 50;
+          cashEarned += isBomb ? BOMB_BONUS_IDR : CANDY_TYPES[item.type].value;
+          const cellEl = boardEl.children[r * GRID_SIZE + c];
+          if (cellEl?.firstChild) cellEl.firstChild.classList.add('pop');
+        }
+      });
+
+      walletState.balance += cashEarned;
+      recordTransaction('match', cashEarned, 'Ledakan Color Bomb');
+      spawnFloatingAmount(r2, c2, `+${formatRupiah(cashEarned)}`, false);
+      showBannerToast(`COLOR BOMB! +${formatRupiah(cashEarned)}`, false);
+
+      updateUI();
+      await sleep(280);
+      toDestroy.forEach(key => {
+        const [r, c] = key.split(',').map(Number);
+        board[r][c] = null;
+      });
+      renderBoard();
+    }
+
+    async function processCascade(spinId = null) {
+      while (true) {
+        await dropAndRefill();
+        if (spinId !== null && (spinId !== spinGeneration || gameOver)) return;
+        const newMatches = findAllMatches();
+        if (newMatches.length === 0) break;
+        comboCount++;
+        await resolveMatches(newMatches);
+        if (spinId !== null && (spinId !== spinGeneration || gameOver)) return;
+      }
+    }
+
+    async function dropAndRefill() {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        let emptySpaces = 0;
+        for (let r = GRID_SIZE - 1; r >= 0; r--) {
+          if (board[r][c] === null) {
+            emptySpaces++;
+          } else if (emptySpaces > 0) {
+            board[r + emptySpaces][c] = board[r][c];
+            board[r][c] = null;
+          }
+        }
+        for (let r = 0; r < emptySpaces; r++) {
+          board[r][c] = {
+            type: Math.floor(Math.random() * CANDY_TYPES.length),
+            special: null
+          };
+        }
+      }
+      renderBoard();
+      await sleep(220);
+    }
+
+    function finishTurn(ensureValidMove = true) {
+      if (ensureValidMove && !findValidMove()) {
+        shuffleBoard();
+      }
+
+      isProcessing = false;
+      resetHintTimer();
+
+      if (walletState.balance <= 0) {
+        endGame();
+      } else {
+        scheduleNextAutoStep();
+      }
+    }
+
+    // --- MODE OTOMATIS (AUTO-PLAY BOT) ---
+    function updateAutoButtonUI() {
+      autoBtn.textContent = isAutoPlaying ? '⏸️ Jeda' : '▶️ Putar';
+      autoBtn.setAttribute('aria-pressed', String(isAutoPlaying));
+      autoBtn.classList.toggle('auto-active', isAutoPlaying);
+    }
+
+    function startAutoPlay() {
+      if (isAutoPlaying || gameOver) return;
+      if (walletState.balance <= 0) {
+        endGame();
+        return;
+      }
+      if (walletState.balance < betAmount) {
+        showBannerToast(`Saldo tidak cukup untuk taruhan ${formatRupiah(betAmount)}.`, true);
+        return;
+      }
+      isAutoPlaying = true;
+      selectedCell = null;
+      clearHints();
+      clearTimeout(hintTimeout);
+      updateAutoButtonUI();
+      scheduleNextAutoStep();
+    }
+
+    function stopAutoPlay() {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+      if (!isAutoPlaying) return;
+      isAutoPlaying = false;
+      updateAutoButtonUI();
+      resetHintTimer();
+    }
+
+    function toggleAutoPlay() {
+      if (isAutoPlaying) {
+        stopAutoPlay();
+      } else {
+        startAutoPlay();
+      }
+    }
+
+    function scheduleNextAutoStep() {
+      clearTimeout(autoTimer);
+      if (!isAutoPlaying || gameOver || isProcessing) return;
+      autoTimer = setTimeout(runAutoStep, AUTO_STEP_DELAY_MS);
+    }
+
+    async function runAutoStep() {
+      if (!isAutoPlaying || gameOver || isProcessing) return;
+
+      if (walletState.balance < betAmount) {
+        stopAutoPlay();
+        showBannerToast(`Saldo tidak cukup untuk taruhan ${formatRupiah(betAmount)}.`, true);
+        return;
+      }
+
+      const currentSpin = ++spinGeneration;
+      isProcessing = true;
+      selectedCell = null;
+      walletState.balance -= betAmount;
+      recordTransaction('bet', betAmount, 'Taruhan per putaran');
+      updateUI();
+      spawnFloatingAmount(GRID_SIZE / 2, GRID_SIZE / 2, `-${formatRupiah(betAmount)}`, true);
+      playSound('swap');
+      boardEl.classList.add('spinning');
+      createSpinBoard();
+
+      await resolveSpin(currentSpin);
+    }
+
+    async function resolveSpin(spinId) {
+      await sleep(SPIN_DURATION_MS);
+      if (spinId !== spinGeneration || gameOver) return;
+
+      boardEl.classList.remove('spinning');
+      const matches = findAllMatches();
+      if (matches.length > 0) {
+        comboCount = 1;
+        await resolveMatches(matches);
+        if (spinId !== spinGeneration || gameOver) return;
+        await processCascade(spinId);
+        if (spinId !== spinGeneration || gameOver) return;
+      } else {
+        showBannerToast('Belum ada ikon yang cocok. Taruhan tidak kembali.', true);
+      }
+
+      finishTurn(false);
+    }
+
+    // --- DETEKSI LANGKAH & PETUNJUK ---
+    function findValidMove() {
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (board[r][c]?.special === 'bomb') return [{ r, c }];
+          if (c < GRID_SIZE - 1) {
+            swapData(r, c, r, c + 1);
+            const hasMatch = findAllMatches().length > 0;
+            swapData(r, c, r, c + 1);
+            if (hasMatch) return [{ r, c }, { r, c: c + 1 }];
+          }
+          if (r < GRID_SIZE - 1) {
+            swapData(r, c, r + 1, c);
+            const hasMatch = findAllMatches().length > 0;
+            swapData(r, c, r + 1, c);
+            if (hasMatch) return [{ r, c }, { r: r + 1, c }];
+          }
+        }
+      }
+      return null;
+    }
+
+    function shuffleBoard() {
+      const items = [];
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          items.push(board[r][c]);
+        }
+      }
+      do {
+        for (let i = items.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [items[i], items[j]] = [items[j], items[i]];
+        }
+        let idx = 0;
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            board[r][c] = items[idx++];
+          }
+        }
+      } while (findAllMatches().length > 0 || !findValidMove());
+      renderBoard();
+    }
+
+    function showHint() {
+      if (!isRoundActive || gameOver || isProcessing) return;
+      clearHints();
+      const pair = findAvailablePair();
+      if (pair) {
+        pair.forEach(({ r, c }) => {
+          const tileEl = boardEl.children[r * GRID_SIZE + c]?.querySelector('.mahjong-tile');
+          if (tileEl) tileEl.classList.add('hint');
+        });
+      }
+    }
+
+    function clearHints() {
+      document.querySelectorAll('.mahjong-tile.hint').forEach(el => el.classList.remove('hint'));
+    }
+
+    function resetHintTimer() {
+      clearTimeout(hintTimeout);
+      if (isAutoPlaying || gameOver) return;
+      hintTimeout = setTimeout(showHint, 5500);
+    }
+
+    // --- DOMPET SIMULASI (TOP UP & WITHDRAW) ---
+    function openWalletModal(mode) {
+      stopAutoSpin();
+      walletMode = mode;
+      walletFeedbackEl.textContent = '';
+      walletFeedbackEl.className = 'wallet-feedback';
+      walletAmountInput.value = '';
+      withdrawDestInput.value = '';
+      walletCurrentBalanceEl.textContent = `Saldo simulasi: ${formatRupiah(walletState.balance)}`;
+
+      if (mode === 'topup') {
+        walletModalTitle.textContent = 'Isi Saldo Simulasi';
+        quickAmountsEl.classList.remove('hidden');
+        withdrawDestGroup.classList.add('hidden');
+        walletSubmitBtn.textContent = 'Isi Saldo Sekarang';
+      } else {
+        walletModalTitle.textContent = 'Tarik Saldo Simulasi';
+        quickAmountsEl.classList.add('hidden');
+        withdrawDestGroup.classList.remove('hidden');
+        walletSubmitBtn.textContent = 'Ajukan Penarikan Simulasi';
+      }
+
+      renderTxHistory();
+      modalOverlay.classList.add('hidden');
+      walletModalOverlay.classList.remove('hidden');
+    }
+
+    function closeWalletModal() {
+      walletModalOverlay.classList.add('hidden');
+      if (gameOver) modalOverlay.classList.remove('hidden');
+    }
+
+    function renderTxHistory() {
+      txHistoryListEl.innerHTML = '';
+      if (walletState.history.length === 0) {
+        const emptyItem = document.createElement('li');
+        emptyItem.className = 'tx-empty';
+        emptyItem.textContent = 'Belum ada transaksi simulasi.';
+        txHistoryListEl.appendChild(emptyItem);
+        return;
+      }
+
+      walletState.history.forEach(item => {
+        const li = document.createElement('li');
+        const isOut = item.type === 'withdraw' || item.type === 'penalty' || item.type === 'spin_purchase' ||
+          item.type === 'bet' || item.type === 'auto_purchase';
+        li.className = `tx-item ${isOut ? 'withdraw' : 'topup'}`;
+        const sign = isOut ? '-' : '+';
+        li.textContent = `${item.note} (${item.time}) • ${sign}${formatRupiah(item.amount)}`;
+        txHistoryListEl.appendChild(li);
+      });
+    }
+
+    function handleWalletSubmit() {
+      const amount = Math.floor(Number(walletAmountInput.value));
+      if (!Number.isFinite(amount) || amount < 1000) {
+        walletFeedbackEl.textContent = 'Masukkan nominal minimal Rp 1.000.';
+        walletFeedbackEl.className = 'wallet-feedback error';
+        return;
+      }
+
+      if (walletMode === 'topup') {
+        walletState.balance += amount;
+        recordTransaction('topup', amount, 'Top up simulasi');
+        updateUI();
+        if (gameOver) initGame();
+        walletCurrentBalanceEl.textContent = `Saldo simulasi: ${formatRupiah(walletState.balance)}`;
+        walletAmountInput.value = '';
+        walletFeedbackEl.textContent = `Berhasil menambah ${formatRupiah(amount)} (simulasi).`;
+        walletFeedbackEl.className = 'wallet-feedback success';
+      } else {
+        const dest = withdrawDestInput.value.trim();
+        if (dest.length < 4) {
+          walletFeedbackEl.textContent = 'Isi tujuan penarikan terlebih dahulu.';
+          walletFeedbackEl.className = 'wallet-feedback error';
+          return;
+        }
+        if (amount > walletState.balance) {
+          walletFeedbackEl.textContent = 'Saldo simulasi tidak mencukupi.';
+          walletFeedbackEl.className = 'wallet-feedback error';
+          return;
+        }
+        walletState.balance -= amount;
+        recordTransaction('withdraw', amount, `Tarik ke ${dest}`);
+        updateUI();
+        if (walletState.balance <= 0) endGame();
+        walletCurrentBalanceEl.textContent = `Saldo simulasi: ${formatRupiah(walletState.balance)}`;
+        walletAmountInput.value = '';
+        withdrawDestInput.value = '';
+        walletFeedbackEl.textContent = `Penarikan simulasi ${formatRupiah(amount)} dicatat.`;
+        walletFeedbackEl.className = 'wallet-feedback success';
+      }
+    }
+
+    // --- UI & HELPER ---
+    function updateUI() {
+      spinsLeftEl.textContent = spinsRemaining.toLocaleString('id-ID');
+      rewardEl.textContent = formatRupiah(roundReward);
+      balanceDisplayEl.textContent = formatRupiah(walletState.balance);
+      walletState.spins = spinsRemaining;
+      const packageCount = Number(spinPackageCountEl.value);
+      if (Number.isSafeInteger(packageCount) && packageCount > 0) {
+        spinPackageSummaryEl.textContent =
+          `${(packageCount * SPINS_PER_PACKAGE).toLocaleString('id-ID')} putaran • ${formatRupiah(packageCount * PACKAGE_PRICE_IDR)}`;
+      } else {
+        spinPackageSummaryEl.textContent = `Setiap paket: ${SPINS_PER_PACKAGE} putaran • ${formatRupiah(PACKAGE_PRICE_IDR)}`;
+      }
+    }
+
+    function buySpinPackage() {
+      const packageCount = Number(spinPackageCountEl.value);
+      if (!Number.isSafeInteger(packageCount) || packageCount < 1 ||
+          packageCount > Math.floor(Number.MAX_SAFE_INTEGER / SPINS_PER_PACKAGE)) {
+        showBannerToast('Masukkan jumlah paket yang valid (minimal 1).', true);
+        return;
+      }
+
+      const spinsToBuy = packageCount * SPINS_PER_PACKAGE;
+      const price = packageCount * PACKAGE_PRICE_IDR;
+      if (!Number.isSafeInteger(price)) {
+        showBannerToast('Nominal paket terlalu besar.', true);
+        return;
+      }
+      if (walletState.balance < price) {
+        showBannerToast(`Saldo tidak cukup. Paket ini seharga ${formatRupiah(price)}.`, true);
+        return;
+      }
+      if (!Number.isSafeInteger(spinsRemaining + spinsToBuy)) {
+        showBannerToast('Jumlah putaran melewati batas yang didukung.', true);
+        return;
+      }
+
+      walletState.balance -= price;
+      spinsRemaining += spinsToBuy;
+      walletState.spins = spinsRemaining;
+      recordTransaction('spin_purchase', price, `Pembelian ${spinsToBuy.toLocaleString('id-ID')} putaran`);
+      updateUI();
+      updateGameControls();
+      showBannerToast(`${spinsToBuy.toLocaleString('id-ID')} putaran berhasil dibeli.`);
+    }
+
+    function showBannerToast(text, isPenalty = false) {
+      comboToastEl.textContent = text;
+      comboToastEl.classList.toggle('penalty', isPenalty);
+      comboToastEl.classList.remove('show');
+      void comboToastEl.offsetWidth;
+      comboToastEl.classList.add('show');
+    }
+
+    function endGame() {
+      if (gameOver) return;
+      gameOver = true;
+      isRoundActive = false;
+      isProcessing = false;
+      isAutoSpinning = false;
+      clearTimeout(spinTimer);
+      clearTimeout(autoNextTimer);
+      clearInterval(rollInterval);
+      spinTimer = null;
+      autoNextTimer = null;
+      rollInterval = null;
+      boardEl.classList.remove('spinning');
+      renderBoard();
+      updateGameControls();
+      modalOverlay.classList.remove('hidden');
+      modalIcon.textContent = '😢';
+      modalTitle.textContent = 'Kamu Kalah!';
+      modalMessage.textContent = 'Saldo kamu habis. Isi saldo untuk memutar lagi.';
+      modalActionBtn.textContent = 'Isi Saldo';
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // --- EVENT LISTENER KONTROL ---
+    soundBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      soundBtn.textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    startGameBtn.addEventListener('click', () => startGame(false));
+    autoSpinBtn.addEventListener('click', toggleAutoSpin);
+    spinPackageCountEl.addEventListener('input', updateUI);
+    buySpinsBtn.addEventListener('click', buySpinPackage);
+    betAmountsEl.addEventListener('click', (e) => {
+      const button = e.target.closest('.rate-chip');
+      if (!button) return;
+
+      betAmount = Number(button.dataset.bet);
+      betAmountsEl.querySelectorAll('.rate-chip').forEach((item) => {
+        const selected = item === button;
+        item.classList.toggle('selected', selected);
+        item.setAttribute('aria-pressed', String(selected));
+      });
+      updateGameControls();
+    });
+    modalActionBtn.addEventListener('click', () => {
+      if (walletState.balance <= 0) {
+        openWalletModal('topup');
+      } else {
+        modalOverlay.classList.add('hidden');
+        initGame();
+      }
+    });
+
+    topupBtn.addEventListener('click', () => openWalletModal('topup'));
+    withdrawBtn.addEventListener('click', () => openWalletModal('withdraw'));
+    closeWalletBtn.addEventListener('click', closeWalletModal);
+    walletSubmitBtn.addEventListener('click', handleWalletSubmit);
+
+    quickAmountsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip-btn');
+      if (!btn) return;
+      walletAmountInput.value = btn.dataset.amount;
+    });
+
+    // Siapkan papan; ronde dimulai setelah taruhan dipilih dan tombol ditekan.
+    initGame();
+  </script>
+</body>
+</html>
