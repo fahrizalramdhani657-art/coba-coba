@@ -70,8 +70,8 @@
 
     <!-- Kontrol Bawah -->
     <footer class="game-footer">
-      <button id="start-game-btn" class="action-btn primary">▶️ Putar Sekali</button>
-      <button id="auto-spin-btn" class="action-btn secondary">🪙 Beli Auto Spin</button>
+      <button id="start-game-btn" class="action-btn primary" type="button">▶️ Putar</button>
+      <button id="auto-spin-btn" class="action-btn secondary">🪙 Auto Spin</button>
     </footer>
     <p class="auto-spin-note">Rp1.000 = 100 putaran. Setiap putaran tetap memotong taruhan yang dipilih.</p>
   </div>
@@ -688,9 +688,6 @@
         );
         return;
       }
-
-      walletState.balance -= betAmount;
-      recordTransaction('auto_purchase', betAmount, 'Pembelian Auto Spin');
       isAutoSpinning = true;
       updateGameControls();
       showBannerToast(`Auto Spin dibeli seharga ${formatRupiah(betAmount)}.`);
